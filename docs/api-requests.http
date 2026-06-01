@@ -1,0 +1,40 @@
+### 1. 查询全部目的地
+GET http://localhost:8080/api/destinations
+X-Request-Id: learn-001
+
+### 2. 查询 Redis 热门目的地排行
+GET http://localhost:8080/api/destinations/hot?size=5
+X-Request-Id: learn-002
+
+### 3. 手动重建 Redis 热门目的地排行
+POST http://localhost:8080/api/destinations/hot/rebuild
+X-Request-Id: learn-003
+
+### 4. 创建一个 Tokyo 行程方案
+POST http://localhost:8080/api/travel-plans
+Content-Type: application/json
+X-Request-Id: learn-004
+
+{
+  "destinationCode": "TOKYO",
+  "days": 3,
+  "budgetLevel": "STANDARD",
+  "interests": ["food", "museum", "citywalk"]
+}
+
+### 5. 查询行程方案，把 1 换成上一步返回的 plan id
+GET http://localhost:8080/api/travel-plans/1
+X-Request-Id: learn-005
+
+### 6. 预订行程，把 planId 换成真实返回值
+POST http://localhost:8080/api/bookings
+Content-Type: application/json
+X-Request-Id: learn-006
+
+{
+  "userId": 10001,
+  "planId": 1,
+  "contactName": "Yoko",
+  "contactPhone": "13800000000"
+}
+

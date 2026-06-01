@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: travel-agent
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/travel_agent?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: travel
+    password: travel123
+  redis:
+    host: localhost
+    port: 6379
+    timeout: 3s
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+rocketmq:
+  name-server: localhost:9876
+  producer:
+    group: travel-agent-producer-group
+
+travel-agent:
+  mq:
+    booking-topic: travel-booking-events
+    booking-consumer-group: travel-agent-booking-consumer-group
+  redis:
+    hot-destination-key: travel:hot_destinations
+    booking-lock-prefix: travel:lock:booking
+
+logging:
+  level:
+    com.example.travelagent: DEBUG
+    org.apache.rocketmq: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n"

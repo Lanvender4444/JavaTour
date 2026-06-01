@@ -1,0 +1,11 @@
+target/
+.review
+.idea/
+.vscode/
+*.iml
+*.log
+.DS_Store
+docker/mysql/
+docker/redis/
+docker/rocketmq/store/
+
