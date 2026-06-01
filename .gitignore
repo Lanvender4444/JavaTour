@@ -8,4 +8,5 @@ target/
 docker/mysql/
 docker/redis/
 docker/rocketmq/store/
+src/main/resources/application.yml
 

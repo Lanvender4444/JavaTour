@@ -34,6 +34,12 @@ travel-agent:
   redis:
     hot-destination-key: travel:hot_destinations
     booking-lock-prefix: travel:lock:booking
+  deepseek:
+    enabled: ${TRAVEL_AGENT_DEEPSEEK_ENABLED:false}
+    api-key: ${DEEPSEEK_API_KEY:}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model: ${DEEPSEEK_MODEL:deepseek-v4-pro}
+    max-tool-rounds: ${DEEPSEEK_MAX_TOOL_ROUNDS:6}
 
 logging:
   level:
