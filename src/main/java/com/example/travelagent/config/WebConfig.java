@@ -16,7 +16,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(traceIdInterceptor)
-                .addPathPatterns("/api/**");
+                .addPathPatterns("/api/**"); // 拦截类型
     }
 }
 

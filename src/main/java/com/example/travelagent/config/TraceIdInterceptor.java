@@ -13,6 +13,7 @@ public class TraceIdInterceptor implements HandlerInterceptor {
     public static final String TRACE_ID_HEADER = "X-Request-Id";
     private static final String TRACE_ID_MDC_KEY = "traceId";
 
+    // UUID -> MDC -> 响应头
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String traceId = request.getHeader(TRACE_ID_HEADER);

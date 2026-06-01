@@ -42,18 +42,25 @@ public class TravelAgentService {
     }
 
     @LogExecution
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class) // 原子性
     public TravelPlanResponse createPlan(CreateTravelPlanRequest request) {
         Destination destination = destinationMapper.findByCityCode(request.destinationCode().toUpperCase(Locale.ROOT));
         if (destination == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "Destination not found: " + request.destinationCode());
         }
 
+
+
         String budgetLevel = normalizeBudgetLevel(request.budgetLevel());
         List<String> interests = normalizeInterests(request.interests(), destination.getTags());
+
+        // 可用LLM 替换
+        // 行程单列表
         List<ItineraryDayResponse> itinerary = buildItinerary(destination, request.days(), interests);
+        // budget 算法
         BigDecimal estimatedBudget = estimateBudget(destination, request.days(), budgetLevel);
 
+        // 赋值
         TravelPlan plan = new TravelPlan();
         plan.setDestinationId(destination.getId());
         plan.setTitle(destination.getCityName() + " " + request.days() + "-day travel plan");
@@ -73,6 +80,8 @@ public class TravelAgentService {
         if (plan == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "Travel plan not found: " + id);
         }
+        // 404
+
 
         Destination destination = destinationMapper.findById(plan.getDestinationId());
         if (destination == null) {
@@ -99,6 +108,8 @@ public class TravelAgentService {
         );
     }
 
+
+    // 可以通过 MCP 格式 调用最新最in的deepseek接口 lol
     private List<ItineraryDayResponse> buildItinerary(Destination destination, int days, List<String> interests) {
         List<String> destinationTags = Arrays.stream(destination.getTags().split(","))
                 .map(String::trim)
@@ -119,6 +130,8 @@ public class TravelAgentService {
         return itinerary;
     }
 
+
+    // 同理 MCP 化
     private BigDecimal estimateBudget(Destination destination, int days, String budgetLevel) {
         BigDecimal multiplier = switch (budgetLevel) {
             case "BUDGET" -> new BigDecimal("0.75");
@@ -131,6 +144,8 @@ public class TravelAgentService {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
+
+    // 数据清洗 MCP 化
     private String normalizeBudgetLevel(String budgetLevel) {
         String normalized = budgetLevel.toUpperCase(Locale.ROOT);
         if (!List.of("BUDGET", "STANDARD", "LUXURY").contains(normalized)) {
@@ -138,6 +153,8 @@ public class TravelAgentService {
         }
         return normalized;
     }
+
+    // 可以 MCP 
 
     private List<String> normalizeInterests(List<String> interests, String destinationTags) {
         if (interests != null && !interests.isEmpty()) {

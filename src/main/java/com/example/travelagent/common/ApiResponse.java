@@ -2,6 +2,8 @@ package com.example.travelagent.common;
 
 import java.time.Instant;
 
+// 统一response
+
 public class ApiResponse<T> {
 
     private boolean success;
