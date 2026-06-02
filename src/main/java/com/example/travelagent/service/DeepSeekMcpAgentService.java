@@ -64,6 +64,7 @@ public class DeepSeekMcpAgentService {
     private final String apiKey;
     private final String baseUrl;
     private final String model;
+    private final boolean thinkingEnabled;
     private final int maxToolRounds;
 
     public DeepSeekMcpAgentService(
@@ -73,6 +74,7 @@ public class DeepSeekMcpAgentService {
             @Value("${travel-agent.deepseek.api-key:}") String apiKey,
             @Value("${travel-agent.deepseek.base-url:https://api.deepseek.com}") String baseUrl,
             @Value("${travel-agent.deepseek.model:deepseek-v4-pro}") String model,
+            @Value("${travel-agent.deepseek.thinking-enabled:false}") boolean thinkingEnabled,
             @Value("${travel-agent.deepseek.max-tool-rounds:6}") int maxToolRounds
     ) {
         this.objectMapper = objectMapper;
@@ -84,6 +86,7 @@ public class DeepSeekMcpAgentService {
         this.apiKey = apiKey;
         this.baseUrl = trimTrailingSlash(baseUrl);
         this.model = model;
+        this.thinkingEnabled = thinkingEnabled;
         this.maxToolRounds = maxToolRounds;
     }
 
@@ -105,9 +108,11 @@ public class DeepSeekMcpAgentService {
         try {
             return runDeepSeekToolLoop(state);
         } catch (HttpStatusCodeException ex) {
+            log.warn("DeepSeek MCP agent call failed: HTTP {}, body={}", ex.getRawStatusCode(), ex.getResponseBodyAsString());
             throw new BusinessException(
                     HttpStatus.BAD_GATEWAY,
                     "DeepSeek MCP agent call failed: HTTP " + ex.getRawStatusCode()
+                            + " - " + summarizeDeepSeekError(ex.getResponseBodyAsString())
             );
         } catch (RestClientException | JsonProcessingException | IllegalArgumentException ex) {
             log.warn("DeepSeek MCP agent call failed", ex);
@@ -152,8 +157,11 @@ public class DeepSeekMcpAgentService {
         body.put("model", model);
         body.put("messages", messages);
         body.put("tools", toolDefinitions());
-        body.put("tool_choice", toolChoice);
-        body.put("temperature", 0.2);
+        body.put("thinking", Map.of("type", thinkingEnabled ? "enabled" : "disabled"));
+        if (!thinkingEnabled) {
+            body.put("tool_choice", toolChoice);
+            body.put("temperature", 0.2);
+        }
         body.put("stream", false);
 
         HttpHeaders headers = new HttpHeaders();
@@ -466,7 +474,10 @@ public class DeepSeekMcpAgentService {
         if (assistant.has("content") && !assistant.path("content").isNull()) {
             message.put("content", assistant.path("content").asText());
         } else {
-            message.put("content", null);
+            message.put("content", "");
+        }
+        if (assistant.has("reasoning_content") && !assistant.path("reasoning_content").isNull()) {
+            message.put("reasoning_content", assistant.path("reasoning_content").asText());
         }
         JsonNode toolCalls = assistant.path("tool_calls");
         if (toolCalls.isArray() && toolCalls.size() > 0) {
@@ -575,6 +586,21 @@ public class DeepSeekMcpAgentService {
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
         return trimmed;
+    }
+
+    private String summarizeDeepSeekError(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return "empty response body";
+        }
+        try {
+            JsonNode body = objectMapper.readTree(responseBody);
+            String message = body.path("error").path("message").asText("");
+            if (!message.isBlank()) {
+                return message;
+            }
+        } catch (JsonProcessingException ignored) {
+        }
+        return responseBody.length() > 200 ? responseBody.substring(0, 200) : responseBody;
     }
 
     private record ToolExecution(String toolCallId, String content) {

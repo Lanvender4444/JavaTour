@@ -59,3 +59,7 @@ http://localhost:8080
 ```
 
 + 注意，把 `src/main/resources/application-example.yml` 替换成 `src/main/resources/application.yml`
+
+## TODO
+
+利用RAG，塞点软文软广喂给Prompt，你懂的。
